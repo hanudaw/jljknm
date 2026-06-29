@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>UPESG INBOX</title>
+
+<style>
+
+body{
+  margin:0;
+  padding:20px;
+  background:#1f3c88;
+  font-family:'Poppins',sans-serif;
+}
+
+.container{
+  max-width:700px;
+  margin:auto;
+  background:white;
+  padding:25px;
+  border-radius:20px;
+  box-shadow:0 8px 25px rgba(0,0,0,.25);
+}
+
+h1{
+  text-align:center;
+  color:#ffd700;
+  font-family:'Cinzel',serif;
+  font-size:46px;
+  text-shadow:2px 2px 5px rgba(0,0,0,.35);
+}
+
+.subtitle{
+  text-align:center;
+  color:#666;
+  font-size:18px;
+  margin-bottom:20px;
+}
+
+.search{
+  display:flex;
+  gap:10px;
+}
+
+input{
+  flex:1;
+  padding:15px;
+  border:1px solid #ccc;
+  border-radius:12px;
+  font-size:18px;
+}
+
+button{
+  padding:15px 25px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  background:#FFD700;
+  color:#1f3c88;
+  font-size:18px;
+  font-weight:bold;
+}
+
+button:hover{
+  background:#f8c400;
+}
+
+.card{
+  margin-top:15px;
+  padding:15px;
+  border-radius:12px;
+}
+
+.manifs{
+  background:#dceeff;
+}
+
+.rants{
+  background:#ffd9eb;
+}
+
+.safe{
+  background:#fff6b3;
+}
+
+.type{
+  font-weight:bold;
+  font-size:18px;
+}
+
+.meta{
+  color:#555;
+  font-size:13px;
+  margin-top:5px;
+  margin-bottom:10px;
+}
+
+.counter{
+  margin-top:20px;
+  font-weight:bold;
+  color:white;
+  font-size:22px;
+}
+
+.empty{
+  text-align:center;
+  margin-top:40px;
+  font-size:20px;
+}
+
+.loading{
+  text-align:center;
+  margin-top:20px;
+  color:white;
+  font-size:20px;
+  display:none;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1> UPESG INBOX</h1>
+
+<div class="subtitle">
+MESSAGES UPDATE AUTOMATICALLY
+</div>
+
+<div class="search">
+
+<input
+id="code"
+placeholder="Enter your code">
+
+<button
+id="searchBtn"
+onclick="search()">
+SEARCH
+</button>
+
+</div>
+
+<div
+id="loading"
+class="loading">
+Loading...
+</div>
+
+<div id="results"></div>
+
+</div>
+
+<script>
+
+const API_URL =
+"https://script.google.com/macros/s/AKfycbzvDZj_y4brhWkwAd0incf7n7ZeLOpgJME9AGM1caa0I9dRJQ3j6CkUYCTl7lUr-VRB9w/exec";
+
+let currentCode = "";
+
+async function search() {
+
+  currentCode =
+    document.getElementById("code")
+    .value
+    .trim();
+
+  if(!currentCode) return;
+
+  const loading =
+    document.getElementById("loading");
+
+  const btn =
+    document.getElementById("searchBtn");
+
+  const results =
+    document.getElementById("results");
+
+  loading.style.display = "block";
+  btn.disabled = true;
+
+  try {
+
+    const res = await fetch(
+      API_URL +
+      "?code=" +
+      encodeURIComponent(currentCode)
+    );
+
+    const data = await res.json();
+
+    loading.style.display = "none";
+    btn.disabled = false;
+
+    if(!data.success){
+
+      results.innerHTML =
+      "<div class='empty'>❌ Invalid code</div>";
+
+      return;
+    }
+
+    let html = `
+      <h2 style="
+color:white;
+font-size:40px;
+margin-bottom:10px;
+">
+${data.to}
+</h2>
+      <div class="counter">
+      ${data.count} message(s) found
+      </div>
+    `;
+
+    if(data.count === 0){
+
+      html += `
+      <div class="empty">
+      hehe no messages yet 🥹
+      </div>
+      `;
+
+      results.innerHTML = html;
+      return;
+    }
+
+    data.messages.forEach(msg => {
+
+      let cls = "";
+
+      if(msg.type === "MANIFS")
+        cls = "manifs";
+
+      if(msg.type === "RANTS")
+        cls = "rants";
+
+      if(msg.type === "SAFE")
+        cls = "safe";
+
+      html += `
+      <div class="card ${cls}">
+
+      <div class="type">
+      ${msg.type}
+      </div>
+
+      <div class="meta">
+      ${msg.timestamp}<br>
+      From: ${msg.from}
+      </div>
+
+      <div>
+      ${msg.message}
+      </div>
+
+      </div>
+      `;
+    });
+
+    results.innerHTML = html;
+
+  } catch(err){
+
+    loading.style.display = "none";
+    btn.disabled = false;
+
+    results.innerHTML =
+    <div class='empty'>
+⚠️ Unable to load inbox.<br><br>
+Please try again in a few seconds.
+</div>
+
+    console.error(err);
+  }
+}
+
+setInterval(() => {
+
+  if(currentCode){
+    search();
+  }
+
+}, 30000);
+
+</script>
+
+</body>
+</html>
